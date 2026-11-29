@@ -258,6 +258,7 @@ function card(j){
     <h3>${escapeHTML(j.title)}</h3>
     <p class="muted">${escapeHTML(j.description||'説明なし')}</p>
     <p>依頼者：${escapeHTML(j.owner)}</p>
+    ${j.accepted_by ? `<p>👷 担当者：${escapeHTML(j.accepted_by)}</p>` : ''}
     <p>🎁 報酬：${escapeHTML(j.reward)} × ${j.quantity}</p>
     ${j.deadline?`<p class="muted">期限：${escapeHTML(j.deadline)}</p>`:''}
     <div class="actions">${buttons}
