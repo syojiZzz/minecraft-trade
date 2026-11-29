@@ -1,0 +1,200 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minecraft Trade</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101912;color:#edf5ed;font-family:Arial,sans-serif}
+header{background:#1c3023;padding:22px 6%;border-bottom:1px solid #36533d}
+.logo{font-size:24px;font-weight:bold;letter-spacing:2px;color:#a9e6ae}
+header p{color:#a9bba9;font-size:12px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+button{cursor:pointer;border:0;border-radius:8px;padding:11px 16px;background:#304c37;color:white}
+button:hover{background:#456c4c}
+nav button.active,.primary{background:#63a76b;color:#102014;font-weight:bold}
+main{max-width:1000px;margin:30px auto;padding:0 18px}
+h1{font-size:27px}
+.muted{color:#9eafa0;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
+.stat,.panel,.job{background:#1b2a20;border:1px solid #304735;border-radius:12px;padding:18px}
+.stat strong{display:block;font-size:25px;color:#a9e6ae;margin-top:8px}
+.panel{margin-bottom:18px}
+.job{margin:12px 0}
+.job h3{margin:0 0 8px}
+.tag{font-size:11px;background:#304c37;padding:5px 9px;border-radius:20px}
+input,textarea,select{width:100%;padding:12px;margin:7px 0 15px;border-radius:7px;border:1px solid #405745;background:#111c15;color:white}
+label{font-size:13px;color:#c5d5c6}
+textarea{min-height:90px;resize:vertical}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.hidden{display:none}
+.empty{padding:30px;text-align:center;color:#9eafa0}
+footer{text-align:center;color:#718674;padding:30px;font-size:12px}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:span 2}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">⛏ MINECRAFT TRADE</div>
+ <p>YOUR WORLD. YOUR ECONOMY.</p>
+ <nav>
+  <button class="active" onclick="show('home',this)">ホーム</button>
+  <button onclick="show('jobs',this)">依頼一覧</button>
+  <button onclick="show('create',this)">＋ 依頼作成</button>
+  <button onclick="show('history',this)">取引履歴</button>
+ </nav>
+</header>
+<main>
+<section id="home">
+ <h1>ダッシュボード</h1>
+ <p class="muted">2人だけのマイクラ経済システム</p>
+ <div class="stats">
+  <div class="stat">公開中の依頼<strong id="openCount">0</strong></div>
+  <div class="stat">作業中<strong id="workCount">0</strong></div>
+  <div class="stat">完了した仕事<strong id="doneCount">0</strong></div>
+ </div>
+ <div class="panel">
+  <h3>ようこそ！</h3>
+  <p class="muted">仕事を依頼して、アイテムを報酬として受け取ろう。</p>
+  <button class="primary" onclick="show('create')">依頼を作成する →</button>
+ </div>
+ <div class="panel">
+  <h3>最近の依頼</h3>
+  <div id="recent"></div>
+ </div>
+</section>
+
+<section id="jobs" class="hidden">
+ <h1>依頼一覧</h1>
+ <p class="muted">現在登録されている仕事</p>
+ <div id="jobList"></div>
+</section>
+
+<section id="create" class="hidden">
+ <h1>新しい依頼を作成</h1>
+ <div class="panel">
+  <label>依頼タイトル</label>
+  <input id="title" placeholder="例：大きな家を建築">
+  <label>カテゴリー</label>
+  <select id="category">
+   <option>建築</option>
+   <option>素材集め</option>
+   <option>整地・開拓</option>
+   <option>農業・牧場</option>
+   <option>冒険・探索</option>
+   <option>レッドストーン装置</option>
+   <option>その他</option>
+  </select>
+  <label>仕事内容</label>
+  <textarea id="description" placeholder="具体的な仕事内容を入力"></textarea>
+  <label>依頼者</label>
+  <select id="owner">
+   <option>プレイヤーA</option>
+   <option>プレイヤーB</option>
+  </select>
+  <label>報酬アイテム</label>
+  <input id="reward" placeholder="例：ダイヤモンド">
+  <label>報酬個数</label>
+  <input id="quantity" type="number" min="1" placeholder="例：10">
+  <label>期限（任意）</label>
+  <input id="deadline" type="date">
+  <button class="primary" onclick="createJob()">依頼を登録する</button>
+ </div>
+</section>
+
+<section id="history" class="hidden">
+ <h1>取引履歴</h1>
+ <p class="muted">これまでの仕事の記録</p>
+ <div id="historyList"></div>
+</section>
+</main>
+<footer>MINECRAFT TRADE · PRIVATE WORLD</footer>
+<script>
+let jobs=JSON.parse(localStorage.getItem('mcJobs')||'[]');
+
+function save(){
+ localStorage.setItem('mcJobs',JSON.stringify(jobs));
+ render();
+}
+function show(id,btn){
+ document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+ document.getElementById(id).classList.remove('hidden');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+ if(btn)btn.classList.add('active');
+ render();
+}
+function createJob(){
+ const title=document.getElementById('title').value.trim();
+ const reward=document.getElementById('reward').value.trim();
+ const quantity=Number(document.getElementById('quantity').value);
+ if(!title||!reward||!Number.isInteger(quantity)||quantity<1){
+  alert('タイトル・報酬・個数を正しく入力してください');
+  return;
+ }
+ jobs.unshift({
+  id:Date.now(),
+  title,
+  category:document.getElementById('category').value,
+  description:document.getElementById('description').value,
+  owner:document.getElementById('owner').value,
+  reward,quantity,
+  deadline:document.getElementById('deadline').value,
+  status:'募集中'
+ });
+ save();
+ ['title','description','reward','quantity','deadline'].forEach(id=>document.getElementById(id).value='');
+ show('jobs');
+}
+function updateStatus(id,status){
+ const job=jobs.find(j=>j.id===id);
+ if(!job)return;
+ job.status=status;
+ save();
+}
+function removeJob(id){
+ if(!confirm('この依頼を削除しますか？'))return;
+ jobs=jobs.filter(j=>j.id!==id);
+ save();
+}
+function card(j){
+ let buttons='';
+ if(j.status==='募集中'){
+  buttons=`<button onclick="updateStatus(${j.id},'作業中')">仕事を引き受ける</button>`;
+ }else if(j.status==='作業中'){
+  buttons=`<button onclick="updateStatus(${j.id},'完成報告')">完成報告</button>`;
+ }else if(j.status==='完成報告'){
+  buttons=`<button onclick="updateStatus(${j.id},'確認待ち')">確認を依頼</button>`;
+ }else if(j.status==='確認待ち'){
+  buttons=`<button onclick="updateStatus(${j.id},'完了')">報酬受け渡し完了</button>`;
+ }
+ return `<div class="job">
+ <span class="tag">${j.category}</span>
+ <span class="tag">${j.status}</span>
+ <h3>${escapeHTML(j.title)}</h3>
+ <p class="muted">${escapeHTML(j.description||'説明なし')}</p>
+ <p>依頼者：${escapeHTML(j.owner)}</p>
+ <p>🎁 報酬：${escapeHTML(j.reward)} × ${j.quantity}</p>
+ ${j.deadline?`<p class="muted">期限：${escapeHTML(j.deadline)}</p>`:''}
+ <div class="actions">${buttons}
+ <button onclick="removeJob(${j.id})">削除</button></div>
+ </div>`;
+}
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function render(){
+ const count=status=>jobs.filter(j=>j.status===status).length;
+ document.getElementById('openCount').textContent=count('募集中');
+ document.getElementById('workCount').textContent=count('作業中');
+ document.getElementById('doneCount').textContent=count('完了');
+ document.getElementById('jobList').innerHTML=jobs.length?jobs.map(card).join(''):'<div class="empty">まだ依頼はありません</div>';
+ document.getElementById('recent').innerHTML=jobs.length?jobs.slice(0,3).map(card).join(''):'<div class="empty">最初の依頼を作成してみよう！</div>';
+ const history=jobs.filter(j=>j.status==='完了');
+ document.getElementById('historyList').innerHTML=history.length?history.map(card).join(''):'<div class="empty">完了した取引はありません</div>';
+}
+render();
+</script>
+</body>
+</html>
