@@ -191,14 +191,34 @@ async function createJob(){
 }
 
 async function updateStatus(id,status){
-  const {error}=await db.from('jobs').update({status}).eq('id',id);
+  const job = jobs.find(j => j.id === id);
+  if(!job) return;
+
+  const updateData = {status};
+
+  // 仕事を引き受けた人を記録
+  if(status === '作業中'){
+    const player = prompt('引き受ける人を選んでね：A または B');
+    if(player !== 'A' && player !== 'B'){
+      alert('AかBを入力してください');
+      return;
+    }
+    updateData.accepted_by = 'プレイヤー' + player;
+  }
+
+  const {error} = await db
+    .from('jobs')
+    .update(updateData)
+    .eq('id',id);
+
   if(error){
     alert('更新エラー：'+error.message);
     return;
   }
+
   await loadJobs();
 }
-
+ 
 async function removeJob(id){
   if(!confirm('この依頼を削除しますか？'))return;
 
